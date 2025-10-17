@@ -1,0 +1,1726 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>应用平台管理仪表板</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏢</text></svg>">
+    <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css">
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://unpkg.com/element-plus/dist/index.full.js"></script>
+    <script src="https://unpkg.com/@element-plus/icons-vue/dist/index.iife.js"></script>
+    <script src="https://unpkg.com/echarts/dist/echarts.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f5f7fa;
+        }
+        
+        .app-container {
+            height: 100vh;
+            display: flex;
+        }
+        
+        .sidebar {
+            width: 250px;
+            background: #304156;
+            color: white;
+            overflow-y: auto;
+        }
+        
+        .sidebar-header {
+            padding: 20px;
+            text-align: center;
+            border-bottom: 1px solid #434a54;
+        }
+        
+        .logo {
+            font-size: 20px;
+            font-weight: bold;
+            color: #409eff;
+        }
+        
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .header {
+            height: 60px;
+            background: white;
+            box-shadow: 0 1px 4px rgba(0,21,41,.08);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+        }
+        
+        .page-title {
+            font-size: 18px;
+            font-weight: 500;
+            color: #303133;
+        }
+        
+        .content-area {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            margin-bottom: 0;
+        }
+        
+        .stat-item {
+            display: flex;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .stat-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 16px;
+            color: white;
+        }
+        
+        .stat-content {
+            flex: 1;
+        }
+        
+        .stat-number {
+            font-size: 28px;
+            font-weight: bold;
+            color: #303133;
+            line-height: 1;
+            margin-bottom: 4px;
+        }
+        
+        .stat-label {
+            font-size: 14px;
+            color: #909399;
+        }
+        
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .chart-container {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 12px 0 rgba(0,0,0,.1);
+            margin-bottom: 20px;
+        }
+        
+        .chart-title {
+            font-size: 16px;
+            font-weight: 500;
+            margin-bottom: 20px;
+            color: #303133;
+        }
+        
+        .chart {
+            width: 100%;
+            height: 300px;
+        }
+        
+        .login-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .login-card {
+            background: white;
+            border-radius: 12px;
+            padding: 40px;
+            box-shadow: 0 15px 35px rgba(0,0,0,.1);
+            text-align: center;
+            min-width: 400px;
+        }
+        
+        .login-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #303133;
+            margin-bottom: 30px;
+        }
+        
+        .oauth-btn {
+            width: 100%;
+            height: 50px;
+            background: #409eff;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .oauth-btn:hover {
+            background: #337ecc;
+            transform: translateY(-2px);
+        }
+        
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- 登录页面 -->
+        <div v-if="currentView === 'login'" class="login-container">
+            <div class="login-card">
+                <h1 class="login-title">应用平台管理系统</h1>
+                <p style="color: #606266; margin-bottom: 30px;">请使用OAuth2.0登录</p>
+                <button class="oauth-btn" @click="handleLogin">
+                    <i class="el-icon-user"></i>
+                    OAuth登录
+                </button>
+            </div>
+        </div>
+        
+        <!-- 主界面 -->
+        <div v-if="currentView === 'dashboard'" class="app-container">
+            <!-- 侧边栏 -->
+            <div class="sidebar">
+                <div class="sidebar-header">
+                    <div class="logo">应用平台</div>
+                </div>
+                <el-menu
+                    :default-active="activeMenu"
+                    background-color="#304156"
+                    text-color="#bfcbd9"
+                    active-text-color="#409eff"
+                    @select="handleMenuSelect"
+                >
+                    <el-menu-item index="dashboard">
+                        <el-icon><House /></el-icon>
+                        <span>仪表板</span>
+                    </el-menu-item>
+                    
+                    <el-sub-menu index="user-management">
+                        <template #title>
+                            <el-icon><User /></el-icon>
+                            <span>用户管理</span>
+                        </template>
+                        <el-menu-item index="users">
+                            <el-icon><UserFilled /></el-icon>
+                            <span>用户列表</span>
+                        </el-menu-item>
+                    </el-sub-menu>
+                    
+                    <el-sub-menu index="oauth-management">
+                        <template #title>
+                            <el-icon><Connection /></el-icon>
+                            <span>OAuth管理</span>
+                        </template>
+                        <el-menu-item index="oauth-clients">
+                            <el-icon><Setting /></el-icon>
+                            <span>客户端管理</span>
+                        </el-menu-item>
+                        <el-menu-item index="tokens">
+                            <el-icon><Key /></el-icon>
+                            <span>令牌管理</span>
+                        </el-menu-item>
+                    </el-sub-menu>
+                    
+                    <el-sub-menu index="product-management">
+                        <template #title>
+                            <el-icon><Box /></el-icon>
+                            <span>产品管理</span>
+                        </template>
+                        <el-menu-item index="indicators">
+                            <el-icon><DataAnalysis /></el-icon>
+                            <span>统计指标</span>
+                        </el-menu-item>
+                        <el-menu-item index="research-reports">
+                            <el-icon><Document /></el-icon>
+                            <span>研究报告</span>
+                        </el-menu-item>
+                        <el-menu-item index="patents">
+                            <el-icon><Medal /></el-icon>
+                            <span>发明专利</span>
+                        </el-menu-item>
+                        <el-menu-item index="software-copyrights">
+                            <el-icon><Copyright /></el-icon>
+                            <span>软件著作权</span>
+                        </el-menu-item>
+                        <el-menu-item index="industry-standards">
+                            <el-icon><Flag /></el-icon>
+                            <span>行业标准</span>
+                        </el-menu-item>
+                        <el-menu-item index="website-links">
+                            <el-icon><Link /></el-icon>
+                            <span>网站链接</span>
+                        </el-menu-item>
+                    </el-sub-menu>
+                    
+                    <el-sub-menu index="app-management">
+                        <template #title>
+                            <el-icon><Grid /></el-icon>
+                            <span>应用管理</span>
+                        </template>
+                        <el-menu-item index="third-party-apps">
+                            <el-icon><Monitor /></el-icon>
+                            <span>第三方应用</span>
+                        </el-menu-item>
+                        <el-menu-item index="app-registry">
+                            <el-icon><Plus /></el-icon>
+                            <span>应用注册</span>
+                        </el-menu-item>
+                    </el-sub-menu>
+                </el-menu>
+            </div>
+            
+            <!-- 主内容区 -->
+            <div class="main-content">
+                <!-- 顶部导航 -->
+                <div class="header">
+                    <div class="page-title">{{ pageTitle }}</div>
+                    <el-dropdown @command="handleCommand">
+                        <span class="el-dropdown-link">
+                            管理员
+                            <el-icon class="el-icon--right"><arrow-down /></el-icon>
+                        </span>
+                        <template #dropdown>
+                            <el-dropdown-menu>
+                                <el-dropdown-item command="profile">个人资料</el-dropdown-item>
+                                <el-dropdown-item command="settings">设置</el-dropdown-item>
+                                <el-dropdown-item divided command="logout">退出登录</el-dropdown-item>
+                            </el-dropdown-menu>
+                        </template>
+                    </el-dropdown>
+                </div>
+                
+                <!-- 内容区域 -->
+                <div class="content-area">
+                    <!-- 仪表板视图 -->
+                    <div v-if="activeMenu === 'dashboard'" class="dashboard-content">
+                        <!-- 统计卡片 -->
+                        <el-row :gutter="20" style="margin-bottom: 20px;">
+                            <el-col :span="6">
+                                <el-card class="stat-card">
+                                    <div class="stat-item">
+                                        <div class="stat-icon" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                                            <el-icon size="24"><User /></el-icon>
+                                        </div>
+                                        <div class="stat-content">
+                                            <div class="stat-number">{{ stats.totalUsers }}</div>
+                                            <div class="stat-label">总用户数</div>
+                                        </div>
+                                    </div>
+                                </el-card>
+                            </el-col>
+                            <el-col :span="6">
+                                <el-card class="stat-card">
+                                    <div class="stat-item">
+                                        <div class="stat-icon" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                                            <el-icon size="24"><Setting /></el-icon>
+                                        </div>
+                                        <div class="stat-content">
+                                            <div class="stat-number">{{ stats.oauthClients }}</div>
+                                            <div class="stat-label">OAuth客户端</div>
+                                        </div>
+                                    </div>
+                                </el-card>
+                            </el-col>
+                            <el-col :span="6">
+                                <el-card class="stat-card">
+                                    <div class="stat-item">
+                                        <div class="stat-icon" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                                            <el-icon size="24"><Key /></el-icon>
+                                        </div>
+                                        <div class="stat-content">
+                                            <div class="stat-number">{{ stats.activeTokens }}</div>
+                                            <div class="stat-label">活跃令牌</div>
+                                        </div>
+                                    </div>
+                                </el-card>
+                            </el-col>
+                            <el-col :span="6">
+                                <el-card class="stat-card">
+                                    <div class="stat-item">
+                                        <div class="stat-icon" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);">
+                                            <el-icon size="24"><Document /></el-icon>
+                                        </div>
+                                        <div class="stat-content">
+                                            <div class="stat-number">{{ stats.authCodes }}</div>
+                                            <div class="stat-label">授权码</div>
+                                        </div>
+                                    </div>
+                                </el-card>
+                            </el-col>
+                        </el-row>
+
+                        <!-- 图表区域 -->
+                        <el-row :gutter="20" style="margin-bottom: 20px;">
+                            <el-col :span="12">
+                                <el-card>
+                                    <div id="loginChart" style="height: 300px;"></div>
+                                </el-card>
+                            </el-col>
+                            <el-col :span="12">
+                                <el-card>
+                                    <div id="tokenChart" style="height: 300px;"></div>
+                                </el-card>
+                            </el-col>
+                        </el-row>
+
+                        <!-- 最近活动 -->
+                        <el-card>
+                            <template #header>
+                                <div class="card-header">
+                                    <span>最近活动</span>
+                                    <el-button type="text" @click="refreshActivities">刷新</el-button>
+                                </div>
+                            </template>
+                            <el-timeline>
+                                <el-timeline-item
+                                    v-for="activity in recentActivities"
+                                    :key="activity.id"
+                                    :timestamp="activity.timestamp"
+                                    :type="activity.type"
+                                >
+                                    {{ activity.content }}
+                                </el-timeline-item>
+                            </el-timeline>
+                        </el-card>
+                    </div>
+                    
+                    <!-- 用户管理视图 -->
+                    <div v-if="activeMenu === 'users'">
+                        <el-card>
+                            <template #header>
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <span>用户列表</span>
+                                    <el-button type="primary">添加用户</el-button>
+                                </div>
+                            </template>
+                            <el-table :data="users" stripe style="width: 100%">
+                                <el-table-column prop="id" label="ID" width="80" />
+                                <el-table-column prop="userName" label="用户名" width="120" />
+                                <el-table-column prop="persName" label="姓名" width="120" />
+                                <el-table-column prop="mobilenumb" label="手机号" width="130" />
+                                <el-table-column prop="orgCode" label="组织代码" width="120" />
+                                <el-table-column prop="depCode" label="部门代码" width="120" />
+                                <el-table-column label="操作" width="200">
+                                    <template #default="scope">
+                                        <el-button type="primary" size="small">查看</el-button>
+                                        <el-button type="warning" size="small">编辑</el-button>
+                                        <el-button type="danger" size="small">删除</el-button>
+                                    </template>
+                                </el-table-column>
+                            </el-table>
+                        </el-card>
+                    </div>
+                    
+                    <!-- OAuth客户端管理视图 -->
+                    <div v-if="activeMenu === 'oauth-clients'">
+                        <el-card>
+                            <template #header>
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <span>OAuth客户端管理</span>
+                                    <el-button type="primary">添加客户端</el-button>
+                                </div>
+                            </template>
+                            <el-table :data="oauthClients" stripe style="width: 100%">
+                                <el-table-column prop="id" label="客户端ID" width="120" />
+                                <el-table-column prop="domain" label="域名" width="200" />
+                                <el-table-column prop="redirectUri" label="重定向URI" width="250" />
+                                <el-table-column label="状态" width="100">
+                                    <template #default="scope">
+                                        <el-tag :type="scope.row.status === 'active' ? 'success' : 'danger'">
+                                            {{ scope.row.status === 'active' ? '启用' : '禁用' }}
+                                        </el-tag>
+                                    </template>
+                                </el-table-column>
+                                <el-table-column prop="createdAt" label="创建时间" width="160" />
+                                <el-table-column label="操作" width="200">
+                                    <template #default="scope">
+                                        <el-button type="primary" size="small">查看</el-button>
+                                        <el-button type="warning" size="small">编辑</el-button>
+                                        <el-button type="danger" size="small">删除</el-button>
+                                    </template>
+                                </el-table-column>
+                            </el-table>
+                        </el-card>
+                    </div>
+                    
+                    <!-- 令牌管理视图 -->
+                    <div v-if="activeMenu === 'tokens'">
+                        <el-card>
+                            <template #header>
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <span>令牌管理</span>
+                                    <el-button type="primary">刷新</el-button>
+                                </div>
+                            </template>
+                            <el-tabs>
+                                <el-tab-pane label="访问令牌" name="access_tokens">
+                                    <el-table :data="accessTokens" stripe style="width: 100%">
+                                        <el-table-column prop="id" label="令牌ID" width="120" />
+                                        <el-table-column prop="clientID" label="客户端ID" width="120" />
+                                        <el-table-column prop="userID" label="用户ID" width="120" />
+                                        <el-table-column label="令牌" width="200">
+                                            <template #default="scope">
+                                                {{ scope.row.token.substring(0, 20) }}...
+                                            </template>
+                                        </el-table-column>
+                                        <el-table-column label="状态" width="100">
+                                            <template #default="scope">
+                                                <el-tag type="success">有效</el-tag>
+                                            </template>
+                                        </el-table-column>
+                                        <el-table-column prop="expiresAt" label="过期时间" width="160" />
+                                        <el-table-column label="操作" width="150">
+                                            <template #default="scope">
+                                                <el-button type="primary" size="small">查看</el-button>
+                                                <el-button type="danger" size="small">撤销</el-button>
+                                            </template>
+                                        </el-table-column>
+                                    </el-table>
+                                </el-tab-pane>
+                                <el-tab-pane label="授权码" name="auth_codes">
+                                    <el-table :data="authCodes" stripe style="width: 100%">
+                                        <el-table-column prop="id" label="授权码ID" width="120" />
+                                        <el-table-column prop="clientID" label="客户端ID" width="120" />
+                                        <el-table-column prop="userID" label="用户ID" width="120" />
+                                        <el-table-column label="授权码" width="200">
+                                            <template #default="scope">
+                                                {{ scope.row.code.substring(0, 15) }}...
+                                            </template>
+                                        </el-table-column>
+                                        <el-table-column label="状态" width="100">
+                                            <template #default="scope">
+                                                <el-tag type="success">有效</el-tag>
+                                            </template>
+                                        </el-table-column>
+                                        <el-table-column prop="expiresAt" label="过期时间" width="160" />
+                                        <el-table-column label="操作" width="100">
+                                            <template #default="scope">
+                                                <el-button type="primary" size="small">查看</el-button>
+                                            </template>
+                                        </el-table-column>
+                                    </el-table>
+                                </el-tab-pane>
+                            </el-tabs>
+                        </el-card>
+                    </div>
+                    
+                    <!-- 第三方应用管理视图 -->
+                    <div v-if="activeMenu === 'third-party-apps'">
+                        <el-card>
+                            <template #header>
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <span>第三方应用管理</span>
+                                    <div>
+                                        <el-button type="success" @click="refreshApps">刷新</el-button>
+                                        <el-button type="primary">注册新应用</el-button>
+                                    </div>
+                                </div>
+                            </template>
+                            
+                            <!-- 应用统计卡片 -->
+                            <el-row :gutter="20" style="margin-bottom: 20px;">
+                                <el-col :span="6">
+                                    <el-card class="stat-card">
+                                        <div class="stat-item">
+                                            <div class="stat-icon" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                                                <el-icon size="24"><Monitor /></el-icon>
+                                            </div>
+                                            <div class="stat-content">
+                                                <div class="stat-number">{{ thirdPartyApps.length }}</div>
+                                                <div class="stat-label">已注册应用</div>
+                                            </div>
+                                        </div>
+                                    </el-card>
+                                </el-col>
+                                <el-col :span="6">
+                                    <el-card class="stat-card">
+                                        <div class="stat-item">
+                                            <div class="stat-icon" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                                                <el-icon size="24"><Connection /></el-icon>
+                                            </div>
+                                            <div class="stat-content">
+                                                <div class="stat-number">{{ thirdPartyApps.filter(app => app.status === 'active').length }}</div>
+                                                <div class="stat-label">活跃应用</div>
+                                            </div>
+                                        </div>
+                                    </el-card>
+                                </el-col>
+                                <el-col :span="6">
+                                    <el-card class="stat-card">
+                                        <div class="stat-item">
+                                            <div class="stat-icon" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                                                <el-icon size="24"><Key /></el-icon>
+                                            </div>
+                                            <div class="stat-content">
+                                                <div class="stat-number">{{ thirdPartyApps.reduce((sum, app) => sum + app.apiCalls, 0) }}</div>
+                                                <div class="stat-label">API调用次数</div>
+                                            </div>
+                                        </div>
+                                    </el-card>
+                                </el-col>
+                                <el-col :span="6">
+                                    <el-card class="stat-card">
+                                        <div class="stat-item">
+                                            <div class="stat-icon" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);">
+                                                <el-icon size="24"><User /></el-icon>
+                                            </div>
+                                            <div class="stat-content">
+                                                <div class="stat-number">{{ thirdPartyApps.reduce((sum, app) => sum + app.users, 0) }}</div>
+                                                <div class="stat-label">授权用户数</div>
+                                            </div>
+                                        </div>
+                                    </el-card>
+                                </el-col>
+                            </el-row>
+                            
+                            <!-- 应用列表 -->
+                            <el-table :data="thirdPartyApps" stripe style="width: 100%">
+                                <el-table-column prop="name" label="应用名称" width="150" />
+                                <el-table-column prop="clientId" label="客户端ID" width="120" />
+                                <el-table-column prop="domain" label="应用域名" width="200" />
+                                <el-table-column prop="description" label="应用描述" width="200" />
+                                <el-table-column label="状态" width="100">
+                                    <template #default="scope">
+                                        <el-tag :type="scope.row.status === 'active' ? 'success' : scope.row.status === 'pending' ? 'warning' : 'danger'">
+                                            {{ scope.row.status === 'active' ? '运行中' : scope.row.status === 'pending' ? '待审核' : '已停用' }}
+                                        </el-tag>
+                                    </template>
+                                </el-table-column>
+                                <el-table-column prop="users" label="授权用户" width="100" />
+                                <el-table-column prop="apiCalls" label="API调用" width="100" />
+                                <el-table-column prop="createdAt" label="注册时间" width="160" />
+                                <el-table-column label="操作" width="250">
+                                    <template #default="scope">
+                                        <el-button type="primary" size="small" @click="viewApp(scope.row)">详情</el-button>
+                                        <el-button type="warning" size="small" @click="editApp(scope.row)">编辑</el-button>
+                                        <el-button 
+                                            :type="scope.row.status === 'active' ? 'danger' : 'success'" 
+                                            size="small" 
+                                            @click="toggleAppStatus(scope.row)"
+                                        >
+                                            {{ scope.row.status === 'active' ? '停用' : '启用' }}
+                                        </el-button>
+                                        <el-button type="danger" size="small" @click="deleteApp(scope.row)">删除</el-button>
+                                    </template>
+                                </el-table-column>
+                            </el-table>
+                        </el-card>
+                    </div>
+                    
+                    <!-- 应用注册视图 -->
+                    <div v-if="activeMenu === 'app-registry'">
+                        <el-card>
+                            <template #header>
+                                <span>应用注册</span>
+                            </template>
+                            <el-form :model="newApp" label-width="120px" style="max-width: 600px;">
+                                <el-form-item label="应用名称">
+                                    <el-input v-model="newApp.name" placeholder="请输入应用名称" />
+                                </el-form-item>
+                                <el-form-item label="应用描述">
+                                    <el-input type="textarea" v-model="newApp.description" placeholder="请输入应用描述" />
+                                </el-form-item>
+                                <el-form-item label="应用域名">
+                                    <el-input v-model="newApp.domain" placeholder="https://example.com" />
+                                </el-form-item>
+                                <el-form-item label="重定向URI">
+                                    <el-input v-model="newApp.redirectUri" placeholder="https://example.com/callback" />
+                                </el-form-item>
+                                <el-form-item label="应用类型">
+                                    <el-select v-model="newApp.type" placeholder="请选择应用类型">
+                                        <el-option label="Web应用" value="web" />
+                                        <el-option label="移动应用" value="mobile" />
+                                        <el-option label="桌面应用" value="desktop" />
+                                        <el-option label="服务端应用" value="server" />
+                                    </el-select>
+                                </el-form-item>
+                                <el-form-item label="权限范围">
+                                    <el-checkbox-group v-model="newApp.scopes">
+                                        <el-checkbox label="read">读取用户信息</el-checkbox>
+                                        <el-checkbox label="write">修改用户信息</el-checkbox>
+                                        <el-checkbox label="admin">管理员权限</el-checkbox>
+                                    </el-checkbox-group>
+                                </el-form-item>
+                                <el-form-item>
+                                    <el-button type="primary" @click="registerApp">注册应用</el-button>
+                                    <el-button @click="resetForm">重置</el-button>
+                                </el-form-item>
+                            </el-form>
+                        </el-card>
+                    </div>
+                    
+                    <!-- 统计指标视图 -->
+                    <div v-if="activeMenu === 'indicators'">
+                        <el-card>
+                            <template #header>
+                                <span>统计指标</span>
+                            </template>
+                            <el-row :gutter="20">
+                                <el-col :span="6" v-for="(item, key) in indicators" :key="key">
+                                    <el-card class="stat-card">
+                                        <div class="stat-item">
+                                            <div class="stat-icon" :style="{ backgroundColor: item.color }">
+                                                <el-icon size="24"><component :is="item.icon" /></el-icon>
+                                            </div>
+                                            <div class="stat-content">
+                                                <div class="stat-number">{{ item.count }}</div>
+                                                <div class="stat-label">{{ item.label }}</div>
+                                            </div>
+                                        </div>
+                                    </el-card>
+                                </el-col>
+                            </el-row>
+                        </el-card>
+                    </div>
+                    
+                    <!-- 研究报告视图 -->
+                    <div v-if="activeMenu === 'research-reports'">
+                        <el-card>
+                            <template #header>
+                                <div class="card-header">
+                                    <span>研究报告</span>
+                                    <el-button type="primary" @click="loadResearchReports">刷新</el-button>
+                                </div>
+                            </template>
+                            <el-table :data="researchReports" stripe style="width: 100%" v-loading="loading.researchReports">
+                                <el-table-column prop="title" label="报告标题" width="300" />
+                                <el-table-column prop="author" label="作者" width="150" />
+                                <el-table-column prop="publishDate" label="发布日期" width="120" />
+                                <el-table-column prop="category" label="分类" width="120" />
+                                <el-table-column prop="downloadCount" label="下载次数" width="100" />
+                                <el-table-column label="操作" width="150">
+                                    <template #default="scope">
+                                        <el-button type="primary" size="small" @click="viewReport(scope.row)">查看</el-button>
+                                        <el-button type="success" size="small" @click="downloadReport(scope.row)">下载</el-button>
+                                    </template>
+                                </el-table-column>
+                            </el-table>
+                            <el-pagination
+                                v-model:current-page="pagination.researchReports.page"
+                                v-model:page-size="pagination.researchReports.pageSize"
+                                :page-sizes="[10, 20, 50, 100]"
+                                :total="pagination.researchReports.total"
+                                layout="total, sizes, prev, pager, next, jumper"
+                                @size-change="handleResearchReportsSizeChange"
+                                @current-change="handleResearchReportsCurrentChange"
+                                style="margin-top: 20px; text-align: right;"
+                            />
+                        </el-card>
+                    </div>
+                    
+                    <!-- 发明专利视图 -->
+                    <div v-if="activeMenu === 'patents'">
+                        <el-card>
+                            <template #header>
+                                <div class="card-header">
+                                    <span>发明专利</span>
+                                    <el-button type="primary" @click="loadPatents">刷新</el-button>
+                                </div>
+                            </template>
+                            <el-table :data="patents" stripe style="width: 100%" v-loading="loading.patents">
+                                <el-table-column prop="title" label="专利名称" width="300" />
+                                <el-table-column prop="patentNumber" label="专利号" width="150" />
+                                <el-table-column prop="inventor" label="发明人" width="150" />
+                                <el-table-column prop="applicationDate" label="申请日期" width="120" />
+                                <el-table-column prop="status" label="状态" width="100">
+                                    <template #default="scope">
+                                        <el-tag :type="scope.row.status === 'granted' ? 'success' : scope.row.status === 'pending' ? 'warning' : 'info'">
+                                            {{ scope.row.status === 'granted' ? '已授权' : scope.row.status === 'pending' ? '审核中' : '已申请' }}
+                                        </el-tag>
+                                    </template>
+                                </el-table-column>
+                                <el-table-column label="操作" width="150">
+                                    <template #default="scope">
+                                        <el-button type="primary" size="small" @click="viewPatent(scope.row)">查看</el-button>
+                                        <el-button type="info" size="small" @click="editPatent(scope.row)">编辑</el-button>
+                                    </template>
+                                </el-table-column>
+                            </el-table>
+                            <el-pagination
+                                v-model:current-page="pagination.patents.page"
+                                v-model:page-size="pagination.patents.pageSize"
+                                :page-sizes="[10, 20, 50, 100]"
+                                :total="pagination.patents.total"
+                                layout="total, sizes, prev, pager, next, jumper"
+                                @size-change="handlePatentsSizeChange"
+                                @current-change="handlePatentsCurrentChange"
+                                style="margin-top: 20px; text-align: right;"
+                            />
+                        </el-card>
+                    </div>
+                    
+                    <!-- 软件著作权视图 -->
+                    <div v-if="activeMenu === 'software-copyrights'">
+                        <el-card>
+                            <template #header>
+                                <div class="card-header">
+                                    <span>软件著作权</span>
+                                    <el-button type="primary" @click="loadSoftwareCopyrights">刷新</el-button>
+                                </div>
+                            </template>
+                            <el-table :data="softwareCopyrights" stripe style="width: 100%" v-loading="loading.softwareCopyrights">
+                                <el-table-column prop="softwareName" label="软件名称" width="250" />
+                                <el-table-column prop="registrationNumber" label="登记号" width="150" />
+                                <el-table-column prop="owner" label="著作权人" width="150" />
+                                <el-table-column prop="registrationDate" label="登记日期" width="120" />
+                                <el-table-column prop="version" label="版本号" width="100" />
+                                <el-table-column label="操作" width="150">
+                                    <template #default="scope">
+                                        <el-button type="primary" size="small" @click="viewCopyright(scope.row)">查看</el-button>
+                                        <el-button type="info" size="small" @click="editCopyright(scope.row)">编辑</el-button>
+                                    </template>
+                                </el-table-column>
+                            </el-table>
+                            <el-pagination
+                                v-model:current-page="pagination.softwareCopyrights.page"
+                                v-model:page-size="pagination.softwareCopyrights.pageSize"
+                                :page-sizes="[10, 20, 50, 100]"
+                                :total="pagination.softwareCopyrights.total"
+                                layout="total, sizes, prev, pager, next, jumper"
+                                @size-change="handleSoftwareCopyrightsSizeChange"
+                                @current-change="handleSoftwareCopyrightsCurrentChange"
+                                style="margin-top: 20px; text-align: right;"
+                            />
+                        </el-card>
+                    </div>
+                    
+                    <!-- 行业标准视图 -->
+                    <div v-if="activeMenu === 'industry-standards'">
+                        <el-card>
+                            <template #header>
+                                <div class="card-header">
+                                    <span>行业标准</span>
+                                    <el-button type="primary" @click="loadIndustryStandards">刷新</el-button>
+                                </div>
+                            </template>
+                            <el-table :data="industryStandards" stripe style="width: 100%" v-loading="loading.industryStandards">
+                                <el-table-column prop="standardName" label="标准名称" width="300" />
+                                <el-table-column prop="standardNumber" label="标准号" width="150" />
+                                <el-table-column prop="organization" label="发布机构" width="150" />
+                                <el-table-column prop="publishDate" label="发布日期" width="120" />
+                                <el-table-column prop="status" label="状态" width="100">
+                                    <template #default="scope">
+                                        <el-tag :type="scope.row.status === 'active' ? 'success' : 'info'">
+                                            {{ scope.row.status === 'active' ? '现行' : '废止' }}
+                                        </el-tag>
+                                    </template>
+                                </el-table-column>
+                                <el-table-column label="操作" width="150">
+                                    <template #default="scope">
+                                        <el-button type="primary" size="small" @click="viewStandard(scope.row)">查看</el-button>
+                                        <el-button type="success" size="small" @click="downloadStandard(scope.row)">下载</el-button>
+                                    </template>
+                                </el-table-column>
+                            </el-table>
+                            <el-pagination
+                                v-model:current-page="pagination.industryStandards.page"
+                                v-model:page-size="pagination.industryStandards.pageSize"
+                                :page-sizes="[10, 20, 50, 100]"
+                                :total="pagination.industryStandards.total"
+                                layout="total, sizes, prev, pager, next, jumper"
+                                @size-change="handleIndustryStandardsSizeChange"
+                                @current-change="handleIndustryStandardsCurrentChange"
+                                style="margin-top: 20px; text-align: right;"
+                            />
+                        </el-card>
+                    </div>
+                    
+                    <!-- 网站链接视图 -->
+                    <div v-if="activeMenu === 'website-links'">
+                        <el-card>
+                            <template #header>
+                                <div class="card-header">
+                                    <span>网站链接</span>
+                                    <el-button type="primary" @click="loadWebsiteLinks">刷新</el-button>
+                                </div>
+                            </template>
+                            <el-table :data="websiteLinks" stripe style="width: 100%" v-loading="loading.websiteLinks">
+                                <el-table-column prop="title" label="链接标题" width="200" />
+                                <el-table-column prop="url" label="链接地址" width="300">
+                                    <template #default="scope">
+                                        <el-link :href="scope.row.url" target="_blank" type="primary">{{ scope.row.url }}</el-link>
+                                    </template>
+                                </el-table-column>
+                                <el-table-column prop="categoryName" label="分类" width="120" />
+                                <el-table-column prop="description" label="描述" width="200" />
+                                <el-table-column prop="sortOrder" label="排序" width="80" />
+                                <el-table-column prop="isActive" label="状态" width="80">
+                                    <template #default="scope">
+                                        <el-tag :type="scope.row.isActive ? 'success' : 'danger'">
+                                            {{ scope.row.isActive ? '启用' : '禁用' }}
+                                        </el-tag>
+                                    </template>
+                                </el-table-column>
+                                <el-table-column label="操作" width="150">
+                                    <template #default="scope">
+                                        <el-button type="primary" size="small" @click="visitLink(scope.row)">访问</el-button>
+                                        <el-button type="info" size="small" @click="editLink(scope.row)">编辑</el-button>
+                                    </template>
+                                </el-table-column>
+                            </el-table>
+                        </el-card>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+        const { ElMessage, ElMessageBox } = ElementPlus;
+        
+        const app = createApp({
+            data() {
+                return {
+                    currentView: 'login', // 'login' 或 'dashboard'
+                    activeMenu: 'dashboard',
+                    pageTitle: '仪表板',
+                    stats: {
+                        totalUsers: 1248,
+                        oauthClients: 15,
+                        activeTokens: 342,
+                        authCodes: 28
+                    },
+                    users: [
+                        {
+                            id: 1001,
+                            userName: 'admin',
+                            persName: '管理员',
+                            mobilenumb: '13800138000',
+                            orgCode: 'ORG001',
+                            depCode: 'DEP001'
+                        },
+                        {
+                            id: 1002,
+                            userName: 'user1',
+                            persName: '张三',
+                            mobilenumb: '13800138001',
+                            orgCode: 'ORG001',
+                            depCode: 'DEP002'
+                        }
+                    ],
+                    recentActivities: [
+                        {
+                            id: 1,
+                            content: '用户 admin 登录系统',
+                            timestamp: '2024-01-15 10:30',
+                            type: 'success'
+                        },
+                        {
+                            id: 2,
+                            content: '创建新的OAuth客户端 app.example.com',
+                            timestamp: '2024-01-15 09:45',
+                            type: 'primary'
+                        },
+                        {
+                            id: 3,
+                            content: '撤销过期的访问令牌 15 个',
+                            timestamp: '2024-01-15 09:20',
+                            type: 'warning'
+                        },
+                        {
+                            id: 4,
+                            content: '系统自动清理过期授权码',
+                            timestamp: '2024-01-15 08:00',
+                            type: 'info'
+                        }
+                    ],
+                    oauthClients: [
+                        {
+                            id: '10000',
+                            domain: 'localhost:3000',
+                            redirectUri: 'http://localhost:3000/callback',
+                            status: 'active',
+                            createdAt: '2024-01-15 10:30:00'
+                        },
+                        {
+                            id: '10001',
+                            domain: 'app.example.com',
+                            redirectUri: 'https://app.example.com/oauth/callback',
+                            status: 'active',
+                            createdAt: '2024-01-14 15:20:00'
+                        }
+                    ],
+                    accessTokens: [
+                        {
+                            id: 'at_001',
+                            clientID: '10000',
+                            userID: '1001',
+                            token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
+                            expiresAt: '2024-01-16 10:30:00'
+                        }
+                    ],
+                    authCodes: [
+                        {
+                            id: 'ac_001',
+                            clientID: '10000',
+                            userID: '1001',
+                            code: 'abc123def456ghi789',
+                            expiresAt: '2024-01-15 10:35:00'
+                        }
+                    ],
+                    thirdPartyApps: [
+                        {
+                            id: 'app_001',
+                            name: '企业管理系统',
+                            clientId: '10000',
+                            domain: 'https://erp.company.com',
+                            description: '企业内部管理系统，用于员工信息管理和业务流程处理',
+                            status: 'active',
+                            type: 'web',
+                            users: 156,
+                            apiCalls: 2340,
+                            createdAt: '2024-01-10 14:30:00',
+                            redirectUri: 'https://erp.company.com/oauth/callback',
+                            scopes: ['read', 'write']
+                        },
+                        {
+                            id: 'app_002',
+                            name: '移动办公App',
+                            clientId: '10001',
+                            domain: 'https://mobile.company.com',
+                            description: '移动端办公应用，支持考勤、审批等功能',
+                            status: 'active',
+                            type: 'mobile',
+                            users: 89,
+                            apiCalls: 1567,
+                            createdAt: '2024-01-08 09:15:00',
+                            redirectUri: 'https://mobile.company.com/callback',
+                            scopes: ['read']
+                        },
+                        {
+                            id: 'app_003',
+                            name: '数据分析平台',
+                            clientId: '10002',
+                            domain: 'https://analytics.company.com',
+                            description: '业务数据分析和报表生成平台',
+                            status: 'pending',
+                            type: 'web',
+                            users: 23,
+                            apiCalls: 456,
+                            createdAt: '2024-01-12 16:45:00',
+                            redirectUri: 'https://analytics.company.com/auth/callback',
+                            scopes: ['read', 'admin']
+                        },
+                        {
+                            id: 'app_004',
+                            name: '客户服务系统',
+                            clientId: '10003',
+                            domain: 'https://service.company.com',
+                            description: '客户服务和支持系统',
+                            status: 'inactive',
+                            type: 'web',
+                            users: 0,
+                            apiCalls: 0,
+                            createdAt: '2024-01-05 11:20:00',
+                            redirectUri: 'https://service.company.com/oauth/return',
+                            scopes: ['read']
+                        }
+                    ],
+                    newApp: {
+                        name: '',
+                        description: '',
+                        domain: '',
+                        redirectUri: '',
+                        type: '',
+                        scopes: []
+                    },
+                    // 产品管理相关数据
+                    indicators: {
+                        totalProducts: { count: 156, label: '产品总数', color: '#409EFF', icon: 'Box' },
+                        activeProjects: { count: 23, label: '活跃项目', color: '#67C23A', icon: 'Folder' },
+                        patents: { count: 45, label: '专利数量', color: '#E6A23C', icon: 'Document' },
+                        standards: { count: 12, label: '行业标准', color: '#F56C6C', icon: 'Star' }
+                    },
+                    researchReports: [],
+                    patents: [],
+                    softwareCopyrights: [],
+                    industryStandards: [],
+                    websiteLinks: [],
+                    loading: {
+                        researchReports: false,
+                        patents: false,
+                        softwareCopyrights: false,
+                        industryStandards: false,
+                        websiteLinks: false
+                    },
+                    pagination: {
+                        researchReports: { page: 1, pageSize: 10, total: 0 },
+                        patents: { page: 1, pageSize: 10, total: 0 },
+                        softwareCopyrights: { page: 1, pageSize: 10, total: 0 },
+                        industryStandards: { page: 1, pageSize: 10, total: 0 },
+                        websiteLinks: { page: 1, pageSize: 10, total: 0 }
+                    }
+                }
+            },
+            computed: {
+                pageTitleMap() {
+                    return {
+                        'dashboard': '仪表板',
+                        'users': '用户管理',
+                        'oauth-clients': 'OAuth客户端管理',
+                        'tokens': '令牌管理',
+                        'third-party-apps': '第三方应用管理',
+                        'app-registry': '应用注册',
+                        'indicators': '统计指标',
+                        'research-reports': '研究报告',
+                        'patents': '发明专利',
+                        'software-copyrights': '软件著作权',
+                        'industry-standards': '行业标准',
+                        'website-links': '网站链接'
+                    }
+                }
+            },
+            methods: {
+                handleLogin() {
+                    // 模拟OAuth登录
+                    ElMessage.success('正在跳转到OAuth授权页面...');
+                    setTimeout(() => {
+                        this.currentView = 'dashboard';
+                        ElMessage.success('登录成功！');
+                    }, 1500);
+                },
+                handleMenuSelect(index) {
+                    this.activeMenu = index;
+                    this.pageTitle = this.pageTitleMap[index] || '仪表板';
+                },
+                handleCommand(command) {
+                    if (command === 'logout') {
+                        ElMessageBox.confirm('确定要退出登录吗？', '确认退出', {
+                            confirmButtonText: '确定',
+                            cancelButtonText: '取消',
+                            type: 'warning'
+                        }).then(() => {
+                            this.currentView = 'login';
+                            this.activeMenu = 'dashboard';
+                            ElMessage.success('已退出登录');
+                        });
+                    } else {
+                        ElMessage.info(`${command} 功能开发中...`);
+                    }
+                },
+                refreshActivities() {
+                    ElMessage.success('活动数据已刷新');
+                    // 这里可以调用API刷新数据
+                },
+                // 第三方应用管理相关方法
+                handleAppAction(action, app) {
+                    switch(action) {
+                        case 'view':
+                            ElMessage.info(`查看应用: ${app.name}`);
+                            break;
+                        case 'edit':
+                            ElMessage.info(`编辑应用: ${app.name}`);
+                            break;
+                        case 'delete':
+                            ElMessageBox.confirm(`确定要删除应用 "${app.name}" 吗？`, '确认删除', {
+                                confirmButtonText: '确定',
+                                cancelButtonText: '取消',
+                                type: 'warning'
+                            }).then(() => {
+                                this.deleteApplication(app);
+                            });
+                            break;
+                        case 'activate':
+                            this.updateAppStatus(app, 'active');
+                            break;
+                        case 'deactivate':
+                            this.updateAppStatus(app, 'inactive');
+                            break;
+                    }
+                },
+                getStatusType(status) {
+                    const statusMap = {
+                        'active': 'success',
+                        'inactive': 'danger',
+                        'pending': 'warning'
+                    };
+                    return statusMap[status] || 'info';
+                },
+                getStatusText(status) {
+                    const statusMap = {
+                        'active': '运行中',
+                        'inactive': '已停用',
+                        'pending': '待审核'
+                    };
+                    return statusMap[status] || '未知';
+                },
+                getTypeText(type) {
+                    const typeMap = {
+                        'web': 'Web应用',
+                        'mobile': '移动应用',
+                        'desktop': '桌面应用'
+                    };
+                    return typeMap[type] || '未知';
+                },
+                submitNewApp() {
+                    // 验证表单
+                    if (!this.newApp.name || !this.newApp.description || !this.newApp.domain || !this.newApp.redirectUri || !this.newApp.type) {
+                        ElMessage.error('请填写完整的应用信息');
+                        return;
+                    }
+                    
+                    // 调用API注册新应用
+                    this.registerApplication(this.newApp);
+                },
+                // API调用方法
+                async registerApplication(appData) {
+                    try {
+                        const response = await fetch('http://localhost:8082/server/oauth/client/create', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${localStorage.getItem('access_token') || ''}`
+                            },
+                            body: JSON.stringify({
+                                client_id: String(10000 + this.thirdPartyApps.length + 1),
+                                client_secret: this.generateClientSecret(),
+                                domain: appData.domain,
+                                redirect_uri: appData.redirectUri,
+                                name: appData.name,
+                                description: appData.description,
+                                type: appData.type,
+                                scopes: appData.scopes || ['read']
+                            })
+                        });
+                        
+                        if (response.ok) {
+                            const result = await response.json();
+                            
+                            // 创建新应用对象
+                            const newApp = {
+                                id: 'app_' + String(Date.now()).slice(-3),
+                                name: appData.name,
+                                clientId: result.client_id || String(10000 + this.thirdPartyApps.length + 1),
+                                domain: appData.domain,
+                                description: appData.description,
+                                status: 'pending',
+                                type: appData.type,
+                                users: 0,
+                                apiCalls: 0,
+                                createdAt: new Date().toLocaleString('zh-CN'),
+                                redirectUri: appData.redirectUri,
+                                scopes: appData.scopes || ['read']
+                            };
+                            
+                            // 添加到应用列表
+                            this.thirdPartyApps.unshift(newApp);
+                            
+                            // 重置表单
+                            this.newApp = {
+                                name: '',
+                                description: '',
+                                domain: '',
+                                redirectUri: '',
+                                type: '',
+                                scopes: []
+                            };
+                            
+                            ElMessage.success('应用注册成功，等待审核');
+                        } else {
+                            const error = await response.json();
+                            ElMessage.error(`注册失败: ${error.message || '未知错误'}`);
+                        }
+                    } catch (error) {
+                        console.error('API调用失败:', error);
+                        // 降级到本地模拟
+                        this.registerApplicationLocal(appData);
+                    }
+                },
+                registerApplicationLocal(appData) {
+                    // 生成新的应用ID和客户端ID
+                    const newId = 'app_' + String(Date.now()).slice(-3);
+                    const newClientId = String(10000 + this.thirdPartyApps.length + 1);
+                    
+                    // 创建新应用对象
+                    const newApp = {
+                        id: newId,
+                        name: appData.name,
+                        clientId: newClientId,
+                        domain: appData.domain,
+                        description: appData.description,
+                        status: 'pending',
+                        type: appData.type,
+                        users: 0,
+                        apiCalls: 0,
+                        createdAt: new Date().toLocaleString('zh-CN'),
+                        redirectUri: appData.redirectUri,
+                        scopes: appData.scopes || ['read']
+                    };
+                    
+                    // 添加到应用列表
+                    this.thirdPartyApps.unshift(newApp);
+                    
+                    // 重置表单
+                    this.newApp = {
+                        name: '',
+                        description: '',
+                        domain: '',
+                        redirectUri: '',
+                        type: '',
+                        scopes: []
+                    };
+                    
+                    ElMessage.success('应用注册成功，等待审核（本地模拟）');
+                },
+                async loadThirdPartyApps() {
+                    try {
+                        const response = await fetch('http://localhost:8082/server/oauth/clients', {
+                            method: 'GET',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${localStorage.getItem('access_token') || ''}`
+                            }
+                        });
+                        
+                        if (response.ok) {
+                            const result = await response.json();
+                            if (result.data && Array.isArray(result.data)) {
+                                // 转换后端数据格式为前端格式
+                                this.thirdPartyApps = result.data.map(client => ({
+                                    id: `app_${client.id}`,
+                                    name: client.name || `应用_${client.id}`,
+                                    clientId: client.id,
+                                    domain: client.domain,
+                                    description: client.description || '暂无描述',
+                                    status: client.status === 1 ? 'active' : 'inactive',
+                                    type: 'web',
+                                    users: Math.floor(Math.random() * 200),
+                                    apiCalls: Math.floor(Math.random() * 5000),
+                                    createdAt: client.created_at || new Date().toLocaleString('zh-CN'),
+                                    redirectUri: client.redirect_uri,
+                                    scopes: ['read', 'write']
+                                }));
+                            }
+                        } else {
+                            console.log('使用本地模拟数据');
+                        }
+                    } catch (error) {
+                        console.error('加载第三方应用失败:', error);
+                        console.log('使用本地模拟数据');
+                    }
+                },
+                async updateAppStatus(app, newStatus) {
+                    try {
+                        const response = await fetch(`http://localhost:8082/server/oauth/clients/${app.clientId}/status`, {
+                            method: 'PATCH',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${localStorage.getItem('access_token') || ''}`
+                            },
+                            body: JSON.stringify({
+                                status: newStatus === 'active' ? 1 : 0
+                            })
+                        });
+                        
+                        if (response.ok) {
+                            app.status = newStatus;
+                            ElMessage.success(`应用状态已更新为${this.getStatusText(newStatus)}`);
+                        } else {
+                            const error = await response.json();
+                            ElMessage.error(`状态更新失败: ${error.message || '未知错误'}`);
+                        }
+                    } catch (error) {
+                        console.error('更新应用状态失败:', error);
+                        // 降级到本地更新
+                        app.status = newStatus;
+                        ElMessage.success(`应用状态已更新为${this.getStatusText(newStatus)}（本地模拟）`);
+                    }
+                },
+                async deleteApplication(app) {
+                    try {
+                        const response = await fetch(`http://localhost:8082/server/oauth/clients/${app.clientId}`, {
+                            method: 'DELETE',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${localStorage.getItem('access_token') || ''}`
+                            }
+                        });
+                        
+                        if (response.ok) {
+                            const index = this.thirdPartyApps.findIndex(item => item.id === app.id);
+                            if (index > -1) {
+                                this.thirdPartyApps.splice(index, 1);
+                                ElMessage.success('应用删除成功');
+                            }
+                        } else {
+                            const error = await response.json();
+                            ElMessage.error(`删除失败: ${error.message || '未知错误'}`);
+                        }
+                    } catch (error) {
+                        console.error('删除应用失败:', error);
+                        // 降级到本地删除
+                        const index = this.thirdPartyApps.findIndex(item => item.id === app.id);
+                        if (index > -1) {
+                            this.thirdPartyApps.splice(index, 1);
+                            ElMessage.success('应用删除成功（本地模拟）');
+                        }
+                    }
+                },
+                generateClientSecret() {
+                    // 生成随机的客户端密钥
+                    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+                    let result = '';
+                    for (let i = 0; i < 32; i++) {
+                        result += chars.charAt(Math.floor(Math.random() * chars.length));
+                    }
+                    return result;
+                },
+                // 产品管理相关API调用方法
+                async loadResearchReports() {
+                    this.loading.researchReports = true;
+                    try {
+                        const response = await fetch('http://localhost:8081/server/researchReport', {
+                            method: 'GET',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${localStorage.getItem('access_token') || ''}`
+                            }
+                        });
+                        
+                        if (response.ok) {
+                            const result = await response.json();
+                            this.researchReports = result.data || [];
+                            this.pagination.researchReports.total = result.total || 0;
+                        } else {
+                            // 使用模拟数据
+                            this.researchReports = [
+                                { title: '2024年行业发展报告', author: '张三', publishDate: '2024-01-15', category: '行业分析', downloadCount: 156 },
+                                { title: '技术创新趋势研究', author: '李四', publishDate: '2024-01-10', category: '技术研究', downloadCount: 89 }
+                            ];
+                            this.pagination.researchReports.total = 2;
+                        }
+                    } catch (error) {
+                        console.error('加载研究报告失败:', error);
+                        ElMessage.error('加载研究报告失败');
+                    } finally {
+                        this.loading.researchReports = false;
+                    }
+                },
+                async loadPatents() {
+                    this.loading.patents = true;
+                    try {
+                        const response = await fetch('http://localhost:8081/server/patentSoftware', {
+                            method: 'GET',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${localStorage.getItem('access_token') || ''}`
+                            }
+                        });
+                        
+                        if (response.ok) {
+                            const result = await response.json();
+                            this.patents = result.data || [];
+                            this.pagination.patents.total = result.total || 0;
+                        } else {
+                            // 使用模拟数据
+                            this.patents = [
+                                { title: '智能数据处理方法', patentNumber: 'CN202410001', inventor: '王五', applicationDate: '2024-01-01', status: 'granted' },
+                                { title: '分布式系统架构', patentNumber: 'CN202410002', inventor: '赵六', applicationDate: '2024-01-05', status: 'pending' }
+                            ];
+                            this.pagination.patents.total = 2;
+                        }
+                    } catch (error) {
+                        console.error('加载专利信息失败:', error);
+                        ElMessage.error('加载专利信息失败');
+                    } finally {
+                        this.loading.patents = false;
+                    }
+                },
+                async loadSoftwareCopyrights() {
+                    this.loading.softwareCopyrights = true;
+                    try {
+                        const response = await fetch('http://localhost:8081/server/softwareCopyright', {
+                            method: 'GET',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${localStorage.getItem('access_token') || ''}`
+                            }
+                        });
+                        
+                        if (response.ok) {
+                            const result = await response.json();
+                            this.softwareCopyrights = result.data || [];
+                            this.pagination.softwareCopyrights.total = result.total || 0;
+                        } else {
+                            // 使用模拟数据
+                            this.softwareCopyrights = [
+                                { softwareName: '企业管理系统V1.0', registrationNumber: '2024SR001', owner: '某某公司', registrationDate: '2024-01-01', version: 'V1.0' },
+                                { softwareName: '数据分析平台V2.0', registrationNumber: '2024SR002', owner: '某某公司', registrationDate: '2024-01-10', version: 'V2.0' }
+                            ];
+                            this.pagination.softwareCopyrights.total = 2;
+                        }
+                    } catch (error) {
+                        console.error('加载软件著作权失败:', error);
+                        ElMessage.error('加载软件著作权失败');
+                    } finally {
+                        this.loading.softwareCopyrights = false;
+                    }
+                },
+                async loadIndustryStandards() {
+                    this.loading.industryStandards = true;
+                    try {
+                        const response = await fetch('http://localhost:8081/server/industryStandard', {
+                            method: 'GET',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${localStorage.getItem('access_token') || ''}`
+                            }
+                        });
+                        
+                        if (response.ok) {
+                            const result = await response.json();
+                            this.industryStandards = result.data || [];
+                            this.pagination.industryStandards.total = result.total || 0;
+                        } else {
+                            // 使用模拟数据
+                            this.industryStandards = [
+                                { standardName: '软件工程标准', standardNumber: 'GB/T 8566-2021', organization: '国家标准委', publishDate: '2021-12-01', status: 'active' },
+                                { standardName: '信息安全标准', standardNumber: 'GB/T 22239-2019', organization: '国家标准委', publishDate: '2019-05-01', status: 'active' }
+                            ];
+                            this.pagination.industryStandards.total = 2;
+                        }
+                    } catch (error) {
+                        console.error('加载行业标准失败:', error);
+                        ElMessage.error('加载行业标准失败');
+                    } finally {
+                        this.loading.industryStandards = false;
+                    }
+                },
+                async loadWebsiteLinks() {
+                    this.loading.websiteLinks = true;
+                    try {
+                        const response = await fetch('http://localhost:8081/server/website_links', {
+                            method: 'GET',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${localStorage.getItem('access_token') || ''}`
+                            }
+                        });
+                        
+                        if (response.ok) {
+                            const result = await response.json();
+                            this.websiteLinks = result.data || [];
+                        } else {
+                            // 使用模拟数据
+                            this.websiteLinks = [
+                                { title: '官方网站', url: 'https://www.example.com', categoryName: '官方', description: '公司官方网站', sortOrder: 1, isActive: true },
+                                { title: '技术文档', url: 'https://docs.example.com', categoryName: '文档', description: '技术文档中心', sortOrder: 2, isActive: true }
+                            ];
+                        }
+                    } catch (error) {
+                        console.error('加载网站链接失败:', error);
+                        ElMessage.error('加载网站链接失败');
+                    } finally {
+                        this.loading.websiteLinks = false;
+                    }
+                },
+                // 分页处理方法
+                handleResearchReportsSizeChange(val) {
+                    this.pagination.researchReports.pageSize = val;
+                    this.loadResearchReports();
+                },
+                handleResearchReportsCurrentChange(val) {
+                    this.pagination.researchReports.page = val;
+                    this.loadResearchReports();
+                },
+                handlePatentsSizeChange(val) {
+                    this.pagination.patents.pageSize = val;
+                    this.loadPatents();
+                },
+                handlePatentsCurrentChange(val) {
+                    this.pagination.patents.page = val;
+                    this.loadPatents();
+                },
+                handleSoftwareCopyrightsSizeChange(val) {
+                    this.pagination.softwareCopyrights.pageSize = val;
+                    this.loadSoftwareCopyrights();
+                },
+                handleSoftwareCopyrightsCurrentChange(val) {
+                    this.pagination.softwareCopyrights.page = val;
+                    this.loadSoftwareCopyrights();
+                },
+                handleIndustryStandardsSizeChange(val) {
+                    this.pagination.industryStandards.pageSize = val;
+                    this.loadIndustryStandards();
+                },
+                handleIndustryStandardsCurrentChange(val) {
+                    this.pagination.industryStandards.page = val;
+                    this.loadIndustryStandards();
+                },
+                // 操作方法
+                viewReport(row) {
+                    ElMessage.info(`查看报告: ${row.title}`);
+                },
+                downloadReport(row) {
+                    ElMessage.success(`下载报告: ${row.title}`);
+                },
+                viewPatent(row) {
+                    ElMessage.info(`查看专利: ${row.title}`);
+                },
+                editPatent(row) {
+                    ElMessage.info(`编辑专利: ${row.title}`);
+                },
+                viewCopyright(row) {
+                    ElMessage.info(`查看著作权: ${row.softwareName}`);
+                },
+                editCopyright(row) {
+                    ElMessage.info(`编辑著作权: ${row.softwareName}`);
+                },
+                viewStandard(row) {
+                    ElMessage.info(`查看标准: ${row.standardName}`);
+                },
+                downloadStandard(row) {
+                    ElMessage.success(`下载标准: ${row.standardName}`);
+                },
+                visitLink(row) {
+                    window.open(row.url, '_blank');
+                },
+                editLink(row) {
+                    ElMessage.info(`编辑链接: ${row.title}`);
+                },
+                initCharts() {
+                    this.$nextTick(() => {
+                        // 用户登录趋势图
+                        const loginChart = echarts.init(document.getElementById('loginChart'));
+                        const loginOption = {
+                            title: {
+                                text: '最近7天用户登录趋势'
+                            },
+                            tooltip: {
+                                trigger: 'axis'
+                            },
+                            xAxis: {
+                                type: 'category',
+                                data: ['1/9', '1/10', '1/11', '1/12', '1/13', '1/14', '1/15']
+                            },
+                            yAxis: {
+                                type: 'value'
+                            },
+                            series: [{
+                                data: [120, 132, 101, 134, 90, 230, 210],
+                                type: 'line',
+                                smooth: true,
+                                itemStyle: {
+                                    color: '#409eff'
+                                }
+                            }]
+                        };
+                        loginChart.setOption(loginOption);
+                        
+                        // 令牌分布图
+                        const tokenChart = echarts.init(document.getElementById('tokenChart'));
+                        const tokenOption = {
+                            title: {
+                                text: '令牌类型分布'
+                            },
+                            tooltip: {
+                                trigger: 'item'
+                            },
+                            series: [{
+                                type: 'pie',
+                                radius: '50%',
+                                data: [
+                                    { value: 342, name: '访问令牌' },
+                                    { value: 28, name: '授权码' },
+                                    { value: 15, name: '刷新令牌' }
+                                ],
+                                emphasis: {
+                                    itemStyle: {
+                                        shadowBlur: 10,
+                                        shadowOffsetX: 0,
+                                        shadowColor: 'rgba(0, 0, 0, 0.5)'
+                                    }
+                                }
+                            }]
+                        };
+                        tokenChart.setOption(tokenOption);
+                    });
+                }
+            },
+            watch: {
+                activeMenu(newVal) {
+                    if (newVal === 'dashboard') {
+                        this.$nextTick(() => {
+                            this.initCharts();
+                        });
+                    } else if (newVal === 'third-party-apps') {
+                        // 当切换到第三方应用管理页面时，加载数据
+                        this.loadThirdPartyApps();
+                    } else if (newVal === 'research-reports') {
+                        this.loadResearchReports();
+                    } else if (newVal === 'patents') {
+                        this.loadPatents();
+                    } else if (newVal === 'software-copyrights') {
+                        this.loadSoftwareCopyrights();
+                    } else if (newVal === 'industry-standards') {
+                        this.loadIndustryStandards();
+                    } else if (newVal === 'website-links') {
+                        this.loadWebsiteLinks();
+                    }
+                },
+                currentView(newVal) {
+                    if (newVal === 'dashboard') {
+                        this.$nextTick(() => {
+                            this.initCharts();
+                        });
+                    }
+                }
+            },
+            mounted() {
+                // 页面加载时初始化数据
+                if (this.activeMenu === 'third-party-apps') {
+                    this.loadThirdPartyApps();
+                } else if (this.activeMenu === 'research-reports') {
+                    this.loadResearchReports();
+                } else if (this.activeMenu === 'patents') {
+                    this.loadPatents();
+                } else if (this.activeMenu === 'software-copyrights') {
+                    this.loadSoftwareCopyrights();
+                } else if (this.activeMenu === 'industry-standards') {
+                    this.loadIndustryStandards();
+                } else if (this.activeMenu === 'website-links') {
+                    this.loadWebsiteLinks();
+                }
+            }
+        });
+        
+        // 注册Element Plus图标
+        for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
+            app.component(key, component);
+        }
+        
+        app.use(ElementPlus);
+        app.mount('#app');
+    </script>
+</body>
+</html>

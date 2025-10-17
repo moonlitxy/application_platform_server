@@ -1,0 +1,17 @@
+# OAuth 2.0 授权服务器配置文件
+
+server:
+  port: "9094"
+  host: "localhost"
+
+database:
+  type: "memory"
+  path: "oauth.db"
+
+jwt:
+  secret: "oauth_server_secret_key_2024"
+  expires: 3600  # 1小时
+
+oauth:
+  auth_code_expires: 600   # 10分钟
+  token_expires: 3600      # 1小时

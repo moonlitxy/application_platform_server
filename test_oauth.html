@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OAuth 2.0 测试页面</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .step {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            background-color: #f9f9f9;
+        }
+        .step h3 {
+            color: #2c3e50;
+            margin-top: 0;
+        }
+        .url {
+            background-color: #f0f0f0;
+            padding: 10px;
+            border-radius: 3px;
+            font-family: monospace;
+            word-break: break-all;
+            margin: 10px 0;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        .success {
+            color: #27ae60;
+            font-weight: bold;
+        }
+        .error {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+        .info {
+            color: #3498db;
+        }
+        pre {
+            background-color: #f8f8f8;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>OAuth 2.0 授权码流程测试</h1>
+        
+        <div class="step">
+            <h3>步骤 1: 启动授权流程</h3>
+            <p>点击下面的按钮开始OAuth授权流程：</p>
+            <button onclick="startOAuth()">开始OAuth登录</button>
+            <div class="url" id="authUrl"></div>
+        </div>
+
+        <div class="step">
+            <h3>步骤 2: 授权码交换</h3>
+            <p>从回调URL中获取授权码后，点击下面的按钮交换访问令牌：</p>
+            <input type="text" id="authCode" placeholder="请输入授权码" style="width: 300px; padding: 8px;">
+            <button onclick="exchangeToken()">交换访问令牌</button>
+            <div class="url" id="tokenResult"></div>
+        </div>
+
+        <div class="step">
+            <h3>步骤 3: 获取用户信息</h3>
+            <p>使用访问令牌获取用户信息：</p>
+            <input type="text" id="accessToken" placeholder="请输入访问令牌" style="width: 300px; padding: 8px;">
+            <button onclick="getUserInfo()">获取用户信息</button>
+            <div class="url" id="userInfoResult"></div>
+        </div>
+
+        <div class="step">
+            <h3>测试结果</h3>
+            <div id="testResults"></div>
+        </div>
+    </div>
+
+    <script>
+        // OAuth配置
+        const OAUTH_CONFIG = {
+            authServer: 'http://localhost:8080',
+            clientId: '10000',
+            redirectUri: 'http://localhost:8082/server/oauth/callback'
+        };
+
+        function startOAuth() {
+            const state = Math.random().toString(36).substring(2, 15);
+            const authUrl = `${OAUTH_CONFIG.authServer}/oauth/authorize?` +
+                `response_type=code&` +
+                `client_id=${OAUTH_CONFIG.clientId}&` +
+                `redirect_uri=${encodeURIComponent(OAUTH_CONFIG.redirectUri)}&` +
+                `state=${state}`;
+            
+            document.getElementById('authUrl').innerHTML = authUrl;
+            document.getElementById('testResults').innerHTML = 
+                '<div class="info">请在新窗口中打开上述URL进行授权，授权完成后会跳转到回调地址，请从URL中复制授权码。</div>';
+            
+            // 在新窗口中打开授权页面
+            window.open(authUrl, '_blank');
+        }
+
+        async function exchangeToken() {
+            const code = document.getElementById('authCode').value;
+            if (!code) {
+                alert('请输入授权码');
+                return;
+            }
+
+            const tokenUrl = `${OAUTH_CONFIG.authServer}/oauth/accessToken`;
+            const params = new URLSearchParams({
+                grant_type: 'authorization_code',
+                client_id: OAUTH_CONFIG.clientId,
+                client_secret: '22222',
+                code: code,
+                redirect_uri: OAUTH_CONFIG.redirectUri
+            });
+
+            try {
+                const response = await fetch(tokenUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: params
+                });
+
+                const result = await response.text();
+                document.getElementById('tokenResult').innerHTML = result;
+                
+                if (response.ok) {
+                    // 解析访问令牌
+                    const urlParams = new URLSearchParams(result);
+                    const accessToken = urlParams.get('access_token');
+                    if (accessToken) {
+                        document.getElementById('accessToken').value = accessToken;
+                        document.getElementById('testResults').innerHTML = 
+                            '<div class="success">✓ 访问令牌获取成功！</div>';
+                    }
+                } else {
+                    document.getElementById('testResults').innerHTML = 
+                        '<div class="error">✗ 访问令牌获取失败</div>';
+                }
+            } catch (error) {
+                document.getElementById('testResults').innerHTML = 
+                    '<div class="error">✗ 请求失败: ' + error.message + '</div>';
+            }
+        }
+
+        async function getUserInfo() {
+            const accessToken = document.getElementById('accessToken').value;
+            if (!accessToken) {
+                alert('请输入访问令牌');
+                return;
+            }
+
+            const userInfoUrl = `${OAUTH_CONFIG.authServer}/oauth/profile?access_token=${accessToken}`;
+
+            try {
+                const response = await fetch(userInfoUrl);
+                const result = await response.text();
+                
+                if (response.ok) {
+                    try {
+                        const userInfo = JSON.parse(result);
+                        document.getElementById('userInfoResult').innerHTML = 
+                            '<pre>' + JSON.stringify(userInfo, null, 2) + '</pre>';
+                        document.getElementById('testResults').innerHTML = 
+                            '<div class="success">✓ 用户信息获取成功！OAuth 2.0流程测试完成。</div>';
+                    } catch (e) {
+                        document.getElementById('userInfoResult').innerHTML = result;
+                        document.getElementById('testResults').innerHTML = 
+                            '<div class="success">✓ 用户信息获取成功！OAuth 2.0流程测试完成。</div>';
+                    }
+                } else {
+                    document.getElementById('userInfoResult').innerHTML = result;
+                    document.getElementById('testResults').innerHTML = 
+                        '<div class="error">✗ 用户信息获取失败</div>';
+                }
+            } catch (error) {
+                document.getElementById('testResults').innerHTML = 
+                    '<div class="error">✗ 请求失败: ' + error.message + '</div>';
+            }
+        }
+
+        // 页面加载时检查URL参数
+        window.onload = function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const code = urlParams.get('code');
+            if (code) {
+                document.getElementById('authCode').value = code;
+                document.getElementById('testResults').innerHTML = 
+                    '<div class="success">✓ 检测到授权码，请点击"交换访问令牌"按钮继续。</div>';
+            }
+        };
+    </script>
+</body>
+</html>

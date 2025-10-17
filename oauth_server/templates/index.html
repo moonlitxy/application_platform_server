@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.Title}}</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 6px;
+        }
+        .section h2 {
+            color: #495057;
+            margin-top: 0;
+        }
+        .endpoint {
+            background: #e9ecef;
+            padding: 10px;
+            border-radius: 4px;
+            font-family: monospace;
+            margin: 10px 0;
+        }
+        .method {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+        .get { background: #28a745; color: white; }
+        .post { background: #007bff; color: white; }
+        .user-list, .client-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        .user-card, .client-card {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            border: 1px solid #dee2e6;
+        }
+        .user-card h4, .client-card h4 {
+            margin: 0 0 10px 0;
+            color: #495057;
+        }
+        .user-card p, .client-card p {
+            margin: 5px 0;
+            font-size: 14px;
+            color: #6c757d;
+        }
+        .test-link {
+            display: inline-block;
+            background: #007bff;
+            color: white;
+            padding: 8px 16px;
+            text-decoration: none;
+            border-radius: 4px;
+            margin: 5px;
+        }
+        .test-link:hover {
+            background: #0056b3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>{{.Title}}</h1>
+        
+        <div class="section">
+            <h2>🔗 OAuth 2.0 端点</h2>
+            <div class="endpoint">
+                <span class="method get">GET</span>
+                <strong>/oauth/authorize</strong> - 授权端点
+            </div>
+            <div class="endpoint">
+                <span class="method post">POST</span>
+                <strong>/oauth/token</strong> - 令牌端点
+            </div>
+            <div class="endpoint">
+                <span class="method get">GET</span>
+                <strong>/oauth/userinfo</strong> - 用户信息端点
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>👥 测试用户</h2>
+            <div class="user-list">
+                <div class="user-card">
+                    <h4>admin</h4>
+                    <p><strong>密码:</strong> 123456</p>
+                    <p><strong>姓名:</strong> 系统管理员</p>
+                    <p><strong>部门:</strong> 信息技术部</p>
+                </div>
+                <div class="user-card">
+                    <h4>zhangsan</h4>
+                    <p><strong>密码:</strong> 123456</p>
+                    <p><strong>姓名:</strong> 张三</p>
+                    <p><strong>部门:</strong> 业务部门</p>
+                </div>
+                <div class="user-card">
+                    <h4>lisi</h4>
+                    <p><strong>密码:</strong> 123456</p>
+                    <p><strong>姓名:</strong> 李四</p>
+                    <p><strong>部门:</strong> 技术部门</p>
+                </div>
+                <div class="user-card">
+                    <h4>wangwu</h4>
+                    <p><strong>密码:</strong> 123456</p>
+                    <p><strong>姓名:</strong> 王五</p>
+                    <p><strong>部门:</strong> 财务部门</p>
+                </div>
+                <div class="user-card">
+                    <h4>zhaoliu</h4>
+                    <p><strong>密码:</strong> 123456</p>
+                    <p><strong>姓名:</strong> 赵六</p>
+                    <p><strong>部门:</strong> 人事部门</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>🔧 测试客户端</h2>
+            <div class="client-list">
+                <div class="client-card">
+                    <h4>应用运营平台</h4>
+                    <p><strong>Client ID:</strong> 10000</p>
+                    <p><strong>Client Secret:</strong> 22222</p>
+                    <p><strong>Redirect URI:</strong> https://mos.zhizhangyi.com/server/oauth/callback</p>
+                </div>
+                <div class="client-card">
+                    <h4>测试应用</h4>
+                    <p><strong>Client ID:</strong> 10001</p>
+                    <p><strong>Client Secret:</strong> 33333</p>
+                    <p><strong>Redirect URI:</strong> http://localhost:3000/callback</p>
+                </div>
+                <div class="client-card">
+                    <h4>移动应用</h4>
+                    <p><strong>Client ID:</strong> 10002</p>
+                    <p><strong>Client Secret:</strong> 44444</p>
+                    <p><strong>Redirect URI:</strong> com.example.app://callback</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>🧪 快速测试</h2>
+            <p>点击下面的链接进行OAuth授权流程测试：</p>
+            <a href="/oauth/authorize?response_type=code&client_id=10000&redirect_uri=http://localhost:3000/callback&scope=read:user&state=test123" class="test-link">
+                测试授权流程
+            </a>
+            <a href="/debug/users" class="test-link">
+                查看用户列表
+            </a>
+            <a href="/debug/clients" class="test-link">
+                查看客户端列表
+            </a>
+            <a href="/health" class="test-link">
+                健康检查
+            </a>
+        </div>
+    </div>
+</body>
+</html>

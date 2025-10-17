@@ -1,0 +1,58 @@
+package product_api
+
+import (
+	"application_operation_platform/global"
+	"application_operation_platform/models"
+	"application_operation_platform/utilsTools/res"
+
+	"github.com/gin-gonic/gin"
+)
+
+// @Tags			产品管理
+// @Summary		获取发明专利列表
+// @Description	获取发明专利列表，支持分页和按标题查询
+// @Produce		json
+// @Param		page		query	int		true	"页码"
+// @Param		pageSize	query	int		true	"每页大小"
+// @Param		title		query	string	false	"标题"
+// @Success	200	{object}	res.Response{data=res.PageResult{list=[]models.Patent}}	"成功获取发明专利列表"
+// @Router		/server/patent-software [get]
+func (i *ProductApi) GetPatentList(c *gin.Context) {
+	var req PatentListRequest
+	if err := c.ShouldBindQuery(&req); err != nil {
+		res.FailWithError(err, c)
+		return
+	}
+
+	// 设置默认分页参数
+	// 如果 page 参数不存在或为空，则设置为默认值 1
+	if req.Page == 0 {
+		req.Page = 1
+	}
+	// 如果 pageSize 参数不存在或为空，则设置为默认值 10
+	if req.PageSize == 0 {
+		req.PageSize = 10
+	}
+
+	limit := req.PageSize
+	offset := (req.Page - 1) * limit
+
+	var patents []models.Patent
+	var total int64
+
+	db := global.DB.Model(&models.Patent{})
+
+	if req.Title != "" {
+		db = db.Where("title LIKE ?", "%"+req.Title+"%")
+	}
+
+	db.Count(&total)
+	db.Limit(limit).Offset(offset).Find(&patents)
+
+	res.OkWithData(res.PageResult{
+		List:  patents,
+		Total: total,
+		Page:  req.Page,
+		PageSize: req.PageSize,
+	}, c)
+}

@@ -1,0 +1,367 @@
+definitions:
+  gorm.DeletedAt:
+    properties:
+      time:
+        type: string
+      valid:
+        description: Valid is true if Time is not NULL
+        type: boolean
+    type: object
+  indicator_api.IndicatorResponse:
+    description: 获取研究报告、专利软著、行业标准、应用案例等统计指标数据
+    properties:
+      applicationCase:
+        $ref: '#/definitions/models.ApplicationCase'
+      copyrights:
+        $ref: '#/definitions/models.Copyrights'
+      industryStandard:
+        $ref: '#/definitions/models.IndustryStandard'
+      researchReport:
+        $ref: '#/definitions/models.ResearchReport'
+    type: object
+  models.ApplicationCase:
+    properties:
+      createdAt:
+        type: string
+      deletedAt:
+        $ref: '#/definitions/gorm.DeletedAt'
+      id:
+        type: integer
+      onlineProjectQuantity:
+        type: integer
+      serviceArea:
+        type: integer
+      typicalCaseHighlights:
+        type: integer
+      updatedAt:
+        type: string
+    type: object
+  models.Copyrights:
+    properties:
+      createdAt:
+        type: string
+      deletedAt:
+        $ref: '#/definitions/gorm.DeletedAt'
+      id:
+        type: integer
+      patentSoftwareApplications:
+        type: integer
+      patentSoftwareAuthorizations:
+        type: integer
+      patentSoftwareDomesticInternationalDistribution:
+        type: integer
+      updatedAt:
+        type: string
+    type: object
+  models.IDListRequest:
+    properties:
+      idlist:
+        items:
+          type: integer
+        type: array
+    type: object
+  models.IndustryStandard:
+    properties:
+      adoptionRate:
+        type: integer
+      createdAt:
+        type: string
+      deletedAt:
+        $ref: '#/definitions/gorm.DeletedAt'
+      id:
+        type: integer
+      leadQuantity:
+        type: integer
+      participationQuantity:
+        type: integer
+      updatedAt:
+        type: string
+    type: object
+  models.LogModel:
+    properties:
+      addr:
+        description: 日志地址
+        type: string
+      content:
+        description: 日志内容，操作日志
+        type: string
+      createdAt:
+        type: string
+      deletedAt:
+        $ref: '#/definitions/gorm.DeletedAt'
+      id:
+        type: integer
+      ip:
+        description: 日志ip
+        type: string
+      level:
+        description: 日志等级
+        type: integer
+      loginStatus:
+        description: 登录状态
+        type: boolean
+      pwd:
+        description: 输入的错误密码，正确密码不进行展示
+        type: string
+      serviceName:
+        description: 服务名称
+        type: string
+      title:
+        description: 日志标题
+        type: string
+      type:
+        description: 日志类型
+        type: integer
+      updatedAt:
+        type: string
+      userID:
+        description: 日志用户id
+        type: integer
+      username:
+        description: 日志用户名
+        type: string
+    type: object
+  models.ResearchReport:
+    properties:
+      citedTimes:
+        type: integer
+      coveredSubjectAreas:
+        type: integer
+      createdAt:
+        type: string
+      deletedAt:
+        $ref: '#/definitions/gorm.DeletedAt'
+      id:
+        type: integer
+      quantity:
+        type: integer
+      updatedAt:
+        type: string
+    type: object
+  models.UserModel:
+    properties:
+      createdAt:
+        type: string
+      deletedAt:
+        $ref: '#/definitions/gorm.DeletedAt'
+      id:
+        type: integer
+      lastLoginDate:
+        description: 最后登录时间
+        type: string
+      logList:
+        items:
+          $ref: '#/definitions/models.LogModel'
+        type: array
+      role:
+        description: 角色 1 管理员 2 普通用户 3只读
+        type: integer
+      updatedAt:
+        type: string
+      username:
+        description: 用户名
+        type: string
+    type: object
+  res.Response:
+    properties:
+      code:
+        type: integer
+      data: {}
+      msg:
+        type: string
+    type: object
+  user_api.CreateRequest:
+    properties:
+      password:
+        type: string
+      role:
+        type: integer
+      username:
+        type: string
+    required:
+    - password
+    - role
+    - username
+    type: object
+  user_api.LoginRequest:
+    properties:
+      captchaCode:
+        type: string
+      captchaID:
+        type: string
+      password:
+        type: string
+      username:
+        type: string
+    required:
+    - captchaCode
+    - captchaID
+    - password
+    - username
+    type: object
+  user_api.UserInfoResponse:
+    properties:
+      UserID:
+        type: integer
+      lastLoginDate:
+        description: 最后登录时间
+        type: string
+      role:
+        description: 角色 1 管理员 2 普通用户 3只读
+        type: integer
+      username:
+        description: 用户名
+        type: string
+    type: object
+info:
+  contact: {}
+paths:
+  /server/create:
+    post:
+      description: 创建新用户
+      parameters:
+      - description: 创建用户请求
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/user_api.CreateRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 用户创建成功，返回用户ID
+          schema:
+            allOf:
+            - $ref: '#/definitions/res.Response'
+            - properties:
+                data:
+                  type: integer
+              type: object
+      summary: 创建用户
+      tags:
+      - 用户管理
+  /server/indicators:
+    get:
+      responses:
+        "200":
+          description: 成功获取统计指标数据
+          schema:
+            allOf:
+            - $ref: '#/definitions/res.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/indicator_api.IndicatorResponse'
+              type: object
+  /server/login:
+    post:
+      description: 用户登录接口
+      parameters:
+      - description: 登录请求
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/user_api.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 登录成功，返回 token
+          schema:
+            allOf:
+            - $ref: '#/definitions/res.Response'
+            - properties:
+                data:
+                  type: string
+              type: object
+      summary: 用户登录
+      tags:
+      - 用户管理
+  /server/logout:
+    post:
+      description: 注销当前登录用户
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 注销成功
+          schema:
+            $ref: '#/definitions/res.Response'
+      security:
+      - ApiKeyAuth: []
+      summary: 用户注销
+      tags:
+      - 用户管理
+  /server/user/info:
+    get:
+      description: 获取当前登录用户的详细信息
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 成功获取用户信息
+          schema:
+            allOf:
+            - $ref: '#/definitions/res.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/user_api.UserInfoResponse'
+              type: object
+      summary: 获取用户信息
+      tags:
+      - 用户管理
+  /server/user/remove:
+    delete:
+      description: 根据用户ID删除用户
+      parameters:
+      - description: 用户ID列表
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/models.IDListRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 成功删除用户
+          schema:
+            $ref: '#/definitions/res.Response'
+      summary: 删除用户
+      tags:
+      - 用户管理
+  /server/users:
+    get:
+      description: 分页获取用户列表
+      parameters:
+      - description: 用户名
+        in: query
+        name: username
+        type: string
+      - description: 页码
+        in: query
+        name: page
+        type: integer
+      - description: 每页数量
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 成功获取用户列表
+          schema:
+            allOf:
+            - $ref: '#/definitions/res.Response'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/models.UserModel'
+                  type: array
+              type: object
+      summary: 获取用户列表
+      tags:
+      - 用户管理
+swagger: "2.0"

@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OAuth2.0 授权流程测试</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+        .section {
+            margin: 30px 0;
+            padding: 20px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            background: #f8f9fa;
+        }
+        .section h2 {
+            color: #495057;
+            margin-top: 0;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+        .btn {
+            display: inline-block;
+            padding: 12px 24px;
+            margin: 10px 5px;
+            background: #007bff;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+        .btn:hover {
+            background: #0056b3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,123,255,0.3);
+        }
+        .btn-success {
+            background: #28a745;
+        }
+        .btn-success:hover {
+            background: #1e7e34;
+        }
+        .btn-warning {
+            background: #ffc107;
+            color: #212529;
+        }
+        .btn-warning:hover {
+            background: #e0a800;
+        }
+        .btn-danger {
+            background: #dc3545;
+        }
+        .btn-danger:hover {
+            background: #c82333;
+        }
+        .info-box {
+            background: #d1ecf1;
+            border: 1px solid #bee5eb;
+            border-radius: 6px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+        .code-block {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 4px;
+            padding: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            overflow-x: auto;
+            margin: 10px 0;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+            font-weight: bold;
+        }
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+        .card {
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .card h3 {
+            margin-top: 0;
+            color: #495057;
+        }
+        pre {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            overflow-x: auto;
+            border-left: 4px solid #007bff;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 OAuth2.0 授权流程测试</h1>
+        
+        <div class="info-box">
+            <strong>测试说明：</strong>
+            <ul>
+                <li>OAuth授权服务器运行在：<code>http://localhost:9094</code></li>
+                <li>第三方应用运行在：<code>http://localhost:8082</code></li>
+                <li>客户端ID：<code>application_operation_platform</code></li>
+                <li>回调地址：<code>http://localhost:8082/oauth/callback</code></li>
+            </ul>
+        </div>
+
+        <!-- 第一步：服务状态检查 -->
+        <div class="section">
+            <h2>📊 第一步：服务状态检查</h2>
+            <div class="grid">
+                <div class="card">
+                    <h3>OAuth授权服务器</h3>
+                    <button class="btn" onclick="checkOAuthServer()">检查授权服务器状态</button>
+                    <div id="oauth-server-status"></div>
+                </div>
+                <div class="card">
+                    <h3>第三方应用服务器</h3>
+                    <button class="btn" onclick="checkAppServer()">检查应用服务器状态</button>
+                    <div id="app-server-status"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 第二步：OAuth授权流程 -->
+        <div class="section">
+            <h2>🚀 第二步：OAuth授权流程测试</h2>
+            <div class="info-box">
+                <strong>授权流程：</strong>
+                <ol>
+                    <li>点击"开始OAuth授权"按钮</li>
+                    <li>跳转到授权服务器登录页面</li>
+                    <li>输入用户名密码（admin/password）</li>
+                    <li>授权后自动跳转回应用</li>
+                </ol>
+            </div>
+            
+            <a href="http://localhost:8082/oauth/login" class="btn btn-success">🔑 开始OAuth授权</a>
+            <button class="btn btn-warning" onclick="checkUserInfo()">👤 检查用户信息</button>
+            <a href="http://localhost:8082/oauth/logout" class="btn btn-danger">🚪 退出登录</a>
+        </div>
+
+        <!-- 第三步：资源API测试 -->
+        <div class="section">
+            <h2>📋 第三步：资源API测试</h2>
+            <p>在完成OAuth授权后，可以测试以下资源API：</p>
+            
+            <div class="grid">
+                <div class="card">
+                    <h3>📊 统计指标</h3>
+                    <button class="btn" onclick="testResourceAPI('/server/resources/indicators')">获取统计指标</button>
+                    <div id="indicators-result"></div>
+                </div>
+                
+                <div class="card">
+                    <h3>📄 研究报告</h3>
+                    <button class="btn" onclick="testResourceAPI('/server/resources/research-reports')">获取研究报告</button>
+                    <div id="research-reports-result"></div>
+                </div>
+                
+                <div class="card">
+                    <h3>💡 发明专利</h3>
+                    <button class="btn" onclick="testResourceAPI('/server/resources/patents')">获取发明专利</button>
+                    <div id="patents-result"></div>
+                </div>
+                
+                <div class="card">
+                    <h3>💻 软件著作权</h3>
+                    <button class="btn" onclick="testResourceAPI('/server/resources/software-copyrights')">获取软件著作权</button>
+                    <div id="software-copyrights-result"></div>
+                </div>
+                
+                <div class="card">
+                    <h3>📋 行业标准</h3>
+                    <button class="btn" onclick="testResourceAPI('/server/resources/industry-standards')">获取行业标准</button>
+                    <div id="industry-standards-result"></div>
+                </div>
+                
+                <div class="card">
+                    <h3>🔗 网站链接</h3>
+                    <button class="btn" onclick="testResourceAPI('/server/resources/website-links')">获取网站链接</button>
+                    <div id="website-links-result"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 第四步：直接API测试 -->
+        <div class="section">
+            <h2>🔧 第四步：直接API测试</h2>
+            <p>直接测试OAuth授权服务器的资源API（需要Bearer Token）：</p>
+            
+            <div class="code-block">
+                <strong>授权服务器资源API端点：</strong><br>
+                GET http://localhost:9094/api/v1/indicators<br>
+                GET http://localhost:9094/api/v1/research-reports<br>
+                GET http://localhost:9094/api/v1/patents<br>
+                GET http://localhost:9094/api/v1/software-copyrights<br>
+                GET http://localhost:9094/api/v1/industry-standards<br>
+                GET http://localhost:9094/api/v1/website-links
+            </div>
+            
+            <button class="btn" onclick="testDirectAPI()">测试直接API访问</button>
+            <div id="direct-api-result"></div>
+        </div>
+    </div>
+
+    <script>
+        // 检查OAuth授权服务器状态
+        async function checkOAuthServer() {
+            const statusDiv = document.getElementById('oauth-server-status');
+            statusDiv.innerHTML = '<div class="status">检查中...</div>';
+            
+            try {
+                const response = await fetch('http://localhost:9094/', {
+                    method: 'GET',
+                    mode: 'cors'
+                });
+                
+                if (response.ok) {
+                    statusDiv.innerHTML = '<div class="status success">✅ OAuth授权服务器运行正常</div>';
+                } else {
+                    statusDiv.innerHTML = '<div class="status error">❌ OAuth授权服务器响应异常</div>';
+                }
+            } catch (error) {
+                statusDiv.innerHTML = '<div class="status error">❌ 无法连接到OAuth授权服务器</div>';
+            }
+        }
+
+        // 检查应用服务器状态
+        async function checkAppServer() {
+            const statusDiv = document.getElementById('app-server-status');
+            statusDiv.innerHTML = '<div class="status">检查中...</div>';
+            
+            try {
+                const response = await fetch('http://localhost:8082/oauth/userinfo', {
+                    method: 'GET',
+                    credentials: 'include'
+                });
+                
+                statusDiv.innerHTML = '<div class="status success">✅ 应用服务器运行正常</div>';
+            } catch (error) {
+                statusDiv.innerHTML = '<div class="status error">❌ 无法连接到应用服务器</div>';
+            }
+        }
+
+        // 检查用户信息
+        async function checkUserInfo() {
+            try {
+                const response = await fetch('http://localhost:8082/oauth/userinfo', {
+                    method: 'GET',
+                    credentials: 'include'
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.code === 200) {
+                    alert('✅ 用户已登录\\n用户信息：' + JSON.stringify(data.data, null, 2));
+                } else {
+                    alert('❌ 用户未登录或登录已过期');
+                }
+            } catch (error) {
+                alert('❌ 检查用户信息失败：' + error.message);
+            }
+        }
+
+        // 测试资源API
+        async function testResourceAPI(endpoint) {
+            const resultId = endpoint.split('/').pop() + '-result';
+            const resultDiv = document.getElementById(resultId);
+            resultDiv.innerHTML = '<div class="status">请求中...</div>';
+            
+            try {
+                const response = await fetch('http://localhost:8082' + endpoint, {
+                    method: 'GET',
+                    credentials: 'include'
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <div class="status success">✅ 请求成功</div>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="status error">❌ 请求失败</div>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="status error">❌ 请求异常：${error.message}</div>`;
+            }
+        }
+
+        // 测试直接API访问
+        async function testDirectAPI() {
+            const resultDiv = document.getElementById('direct-api-result');
+            resultDiv.innerHTML = '<div class="status">测试中...</div>';
+            
+            try {
+                // 尝试不带token访问
+                const response = await fetch('http://localhost:9094/api/v1/indicators', {
+                    method: 'GET',
+                    mode: 'cors'
+                });
+                
+                const data = await response.json();
+                
+                if (response.status === 401) {
+                    resultDiv.innerHTML = `
+                        <div class="status success">✅ API保护正常（需要授权）</div>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="status error">❌ API保护异常</div>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="status error">❌ 测试异常：${error.message}</div>`;
+            }
+        }
+
+        // 页面加载时自动检查服务状态
+        window.onload = function() {
+            checkOAuthServer();
+            checkAppServer();
+        };
+    </script>
+</body>
+</html>

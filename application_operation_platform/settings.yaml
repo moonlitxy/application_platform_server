@@ -1,0 +1,43 @@
+db:
+  mode: mysql # mysql pgsql sqlite ""
+  db_name: "ylx_test"
+  host: "192.168.9.129"
+  port: 3306
+  user: "root"
+  password: "sudoroot"
+  maxIdleConns: 10
+  maxOpenConns: 100
+  connMaxLifetime: 10000
+
+logger:
+  format: json
+  appName: application_operation_platform
+  level: info
+
+redis:
+  addr: "192.168.9.129:6379"
+  password: "root"
+  db: 0
+
+jwt:
+  secret: "123456"
+  issuer: "server"
+  expires: 864000
+
+
+oauth:
+  base_url: "http://localhost:9094/oauth"
+  client_id: "10000"
+  client_secret: "22222"
+  redirect_url: "http://localhost:8082/server/oauth/callback"
+
+system:
+#  mode: release
+  mode: debug
+  webAddr: ":8082"
+
+whiteList:
+  - /server/login
+  - /server/register
+  - /server/captcha
+  - /server/site
